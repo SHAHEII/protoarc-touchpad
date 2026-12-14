@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1.0/policyconfig.dtd">
+<policyconfig>
+  <vendor>ProtoArc Touchpad</vendor>
+  <vendor_url>https://github.com/SHAHEII/protoarc-touchpad</vendor_url>
+  <action id="io.github.shaheii.ProtoArcTouchpad.install-udev">
+    <description>Install ProtoArc T1 Plus system rules</description>
+    <message>Authentication is required to install udev rules so the ProtoArc T1 Plus (04E8:7021) is claimed by hid-multitouch, tagged as an external touchpad, and can use the uhid module.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">@BIN@</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">--install-udev-system</annotate>
+  </action>
+</policyconfig>

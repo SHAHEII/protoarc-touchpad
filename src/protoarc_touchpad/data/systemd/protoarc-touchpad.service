@@ -1,0 +1,13 @@
+[Unit]
+Description=Re-apply ProtoArc T1 Plus touchpad settings
+After=graphical-session.target bluetooth.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/protoarc-touchpad --watch
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target

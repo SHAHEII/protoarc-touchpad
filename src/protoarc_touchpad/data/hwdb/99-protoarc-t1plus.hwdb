@@ -1,0 +1,6 @@
+# ProtoArc T1 Plus external Bluetooth touchpad.
+# The device already reports its size and touchpad type. This marks it external
+# so desktops do not treat it as a built-in laptop pad.
+
+evdev:input:b0005v04E8p7021*
+ ID_INPUT_TOUCHPAD_INTEGRATION=external

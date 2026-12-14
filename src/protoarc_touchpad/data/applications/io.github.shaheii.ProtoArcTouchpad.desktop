@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=ProtoArc Touchpad
+GenericName=Touchpad Setup
+Comment=Pair and configure the ProtoArc T1 Plus Bluetooth touchpad
+Exec=protoarc-touchpad
+Icon=io.github.shaheii.ProtoArcTouchpad
+Terminal=false
+Type=Application
+Categories=Settings;HardwareSettings;Qt;
+Keywords=bluetooth;touchpad;libinput;protoarc;trackpad;
+StartupWMClass=protoarc-touchpad
+DBusActivatable=false

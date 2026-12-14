@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="ProtoArc Touchpad">
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="#1A1428"/>
+  <rect x="28" y="38" width="72" height="50" rx="12" fill="#7C5CBF"/>
+  <circle cx="64" cy="59" r="7" fill="#FFFFFF"/>
+  <rect x="36" y="76" width="20" height="4" rx="2" fill="#FFFFFF" fill-opacity="0.6"/>
+  <rect x="72" y="76" width="20" height="4" rx="2" fill="#FFFFFF" fill-opacity="0.4"/>
+  <circle cx="96" cy="28" r="6" fill="#C4B5FD"/>
+</svg>
