@@ -1,0 +1,41 @@
+# Maintainer: ProtoArc Touchpad contributors <https://github.com/SHAHEII/protoarc-touchpad>
+# Build from a git checkout:
+#   makepkg -p packaging/arch/PKGBUILD -si
+pkgname=protoarc-touchpad
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Pair and configure the ProtoArc T1 Plus Bluetooth LE touchpad"
+arch=('any')
+url="https://github.com/SHAHEII/protoarc-touchpad"
+license=('GPL-3.0-or-later')
+depends=('python' 'pyside6' 'bluez' 'polkit' 'libxi' 'systemd-libs')
+makedepends=('python-build' 'python-installer' 'python-wheel' 'python-setuptools')
+source=()
+sha256sums=()
+
+build() {
+  cd "$startdir/../.."
+  python -m build --wheel --no-isolation --outdir "$srcdir"
+}
+
+package() {
+  cd "$startdir/../.."
+  python -m installer --destdir="$pkgdir" "$srcdir"/*.whl
+  install -Dm644 src/protoarc_touchpad/data/applications/io.github.shaheii.ProtoArcTouchpad.desktop \
+    "$pkgdir/usr/share/applications/io.github.shaheii.ProtoArcTouchpad.desktop"
+  install -Dm644 src/protoarc_touchpad/data/icons/hicolor/scalable/apps/io.github.shaheii.ProtoArcTouchpad.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/io.github.shaheii.ProtoArcTouchpad.svg"
+  install -Dm644 src/protoarc_touchpad/data/udev/99-protoarc-t1plus.rules \
+    "$pkgdir/usr/lib/udev/rules.d/99-protoarc-t1plus.rules"
+  install -Dm644 src/protoarc_touchpad/data/hwdb/99-protoarc-t1plus.hwdb \
+    "$pkgdir/usr/lib/udev/hwdb.d/99-protoarc-t1plus.hwdb"
+  install -Dm644 src/protoarc_touchpad/data/modules-load.d/protoarc-uhid.conf \
+    "$pkgdir/usr/lib/modules-load.d/protoarc-uhid.conf"
+  install -Dm644 src/protoarc_touchpad/data/systemd/protoarc-touchpad.service \
+    "$pkgdir/usr/lib/systemd/user/protoarc-touchpad.service"
+  sed "s|@BIN@|/usr/bin/protoarc-touchpad|" \
+    src/protoarc_touchpad/data/polkit/io.github.shaheii.ProtoArcTouchpad.policy \
+    > "$srcdir/policy"
+  install -Dm644 "$srcdir/policy" \
+    "$pkgdir/usr/share/polkit-1/actions/io.github.shaheii.ProtoArcTouchpad.policy"
+}

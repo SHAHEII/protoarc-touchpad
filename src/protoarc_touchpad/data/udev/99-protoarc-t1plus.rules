@@ -1,0 +1,10 @@
+# ProtoArc T1 Plus (Bluetooth LE HOGP, VID 04E8 PID 7021).
+# Some kernels bind hid-samsung to this id, which presents a keyboard and breaks
+# touchpad gestures. If that happens, move the device onto hid-multitouch.
+# The new bind uses a different driver, so this rule does not loop.
+
+ACTION=="bind", SUBSYSTEM=="hid", DRIVER=="samsung", KERNEL=="0005:04E8:7021.*", \
+  RUN+="/bin/sh -c 'echo %k > /sys/bus/hid/drivers/samsung/unbind && echo %k > /sys/bus/hid/drivers/hid-multitouch/bind'"
+
+ACTION=="bind", SUBSYSTEM=="hid", DRIVER=="hid_samsung", KERNEL=="0005:04E8:7021.*", \
+  RUN+="/bin/sh -c 'echo %k > /sys/bus/hid/drivers/hid_samsung/unbind && echo %k > /sys/bus/hid/drivers/hid-multitouch/bind'"
