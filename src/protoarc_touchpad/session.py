@@ -71,7 +71,7 @@ def backend_summary(session: SessionInfo) -> str:
         "plasma": "KDE Plasma (kcminputrc and KWin)",
         "gnome": "GNOME (gsettings)",
         "sway": "Sway config snippet",
-        "hyprland": "Hyprland config snippet",
+        "hyprland": "Hyprland (hl.device)",
         "x11": "X11 libinput properties",
         "unsupported-wayland": "this Wayland compositor has no supported settings API",
         "none": "no supported settings backend for this session",
@@ -120,10 +120,15 @@ def gesture_help(session: SessionInfo, xgesture: bool | None) -> str:
             "GNOME Wayland: mutter uses three-finger swipes for Activities and workspaces. "
             "This app sets the touchpad keys in org.gnome.desktop.peripherals.touchpad."
         )
-    elif session.is_sway or session.is_hyprland:
+    elif session.is_hyprland:
         lines.append(
-            "Sway and Hyprland can bind libinput gestures in their own config. This app writes an input "
-            "snippet for tap and scroll. Gesture bindings stay in your compositor config."
+            "Hyprland applies tap, scroll, natural scrolling, and pointer speed with hl.device on this pad. "
+            "The mouse's natural scrolling is left alone. Gesture bindings stay in your Hyprland config."
+        )
+    elif session.is_sway:
+        lines.append(
+            "Sway can bind libinput gestures in its own config. This app writes an input snippet for tap "
+            "and scroll. Gesture bindings stay in your Sway config."
         )
     else:
         lines.append(

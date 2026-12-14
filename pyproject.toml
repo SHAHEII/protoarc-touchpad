@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "protoarc-touchpad"
-version = "0.1.0"
+version = "0.1.1"
 description = "Pair and configure the ProtoArc T1 Plus Bluetooth LE touchpad on Linux"
 readme = "README.md"
 license = "GPL-3.0-or-later"

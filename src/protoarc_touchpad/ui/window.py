@@ -709,7 +709,10 @@ class DiagnosticsPage(QWidget):
         self.output = QPlainTextEdit()
         self.output.setReadOnly(True)
         self.output.setMinimumHeight(220)
-        self.output.setPlaceholderText("Run checks to fill this report. It is plain text, so you can copy it.")
+        self.output.setPlaceholderText(
+            "Click Run checks. The report is plain text, so you can copy it. "
+            "Checks are not run just by opening this page."
+        )
         layout.addWidget(self.output)
         self.udev_note = QLabel(
             "The udev rule is optional. Install it if diagnostics say hid-samsung claimed 04E8:7021, "
@@ -721,8 +724,7 @@ class DiagnosticsPage(QWidget):
         layout.addWidget(self.udev_note)
 
     def on_show(self) -> None:
-        if not self._report_text:
-            self.run()
+        return
 
     def run(self) -> None:
         report = self.window.services.diagnostics()

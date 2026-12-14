@@ -3,7 +3,10 @@ import struct
 from pathlib import Path
 
 from protoarc_touchpad.backends.plan import (
+    ensure_hyprland_require,
     gnome_commands,
+    hyprland_device_name_from_json,
+    hyprland_lua,
     hyprland_snippet,
     kwin_dbus_properties,
     plasma_group_name,
@@ -97,8 +100,11 @@ def test_gnome_and_snippets():
     assert "tap enabled" in sway
     assert "click_method button_areas" in sway
     hypr = hyprland_snippet(TouchpadSettings(click_method="clickfinger", accel_profile="flat"))
+    assert "hl.device({" in hypr
     assert "clickfinger_behavior = true" in hypr
-    assert "accel_profile = flat" in hypr
+    assert 'accel_profile = "flat"' in hypr
+    assert "tap-to-click" not in hypr
+    assert "device {" not in hypr
 
 
 def test_backend_selection_and_x11_gesture_wording():
@@ -121,3 +127,125 @@ def test_backend_selection_and_x11_gesture_wording():
     help_text = gesture_help(kde_x11, False)
     assert "does not provide the XGesture extension" in help_text
     assert "still apply" in help_text
+
+
+def test_hyprland_lua_uses_device_fields():
+    lua = hyprland_lua(
+        TouchpadSettings(
+            natural_scroll=True,
+            accel_speed=0.35,
+            click_method="clickfinger",
+            accel_profile="flat",
+            tap_drag_lock=True,
+        )
+    )
+    assert 'name = "protoarc-t1-plus-touchpad"' in lua
+    assert "sensitivity = 0.350" in lua
+    assert "natural_scroll = true" in lua
+    assert "tap_to_click = true" in lua
+    assert "tap-to-click" not in lua
+    assert "drag_lock = 1" in lua
+    assert 'scroll_method = "2fg"' in lua
+    assert "clickfinger_behavior = true" in lua
+    assert "device {" not in lua
+    defaults = hyprland_lua(TouchpadSettings())
+    assert "drag_lock = 0" in defaults
+    assert "clickfinger_behavior = false" in defaults
+    assert "natural_scroll = true" in defaults
+    assert hyprland_device_name_from_json('{"mice":[{"name":"protoarc-t1-plus-touchpad"}]}') == (
+        "protoarc-t1-plus-touchpad"
+    )
+    assert hyprland_device_name_from_json("not-json") is None
+    once = ensure_hyprland_require('require("config.inputs")\n')
+    assert once.count('require("protoarc_touchpad")') == 1
+    assert ensure_hyprland_require(once) == once
+
+
+def test_hyprland_apply_calls_hyprctl(tmp_path, monkeypatch):
+    from protoarc_touchpad.backends.apply import apply_settings
+    from protoarc_touchpad.backends.snippets import apply_hyprland
+
+    calls: list[list[str]] = []
+
+    def runner(args: list[str]) -> tuple[int, str]:
+        calls.append(args)
+        if args[1] == "devices":
+            return 0, '{"mice":[{"name":"protoarc-t1-plus-touchpad"}]}'
+        if args[1] == "eval":
+            assert "natural_scroll = true" in args[2]
+            assert "sensitivity = 0.350" in args[2]
+            assert "tap_to_click" in args[2]
+            assert "tap-to-click" not in args[2]
+            return 0, "ok"
+        if args[1] == "configerrors":
+            return 0, ""
+        return 1, "unexpected"
+
+    hypr = tmp_path / "hypr"
+    hypr.mkdir()
+    (hypr / "hyprland.lua").write_text('require("config.inputs")\n', encoding="utf-8")
+    result = apply_hyprland(
+        TouchpadSettings(accel_speed=0.35),
+        runner=runner,
+        config_dir=hypr,
+        directory=tmp_path / "snippets",
+    )
+    assert result.ok
+    assert any(item[1] == "eval" for item in calls)
+    assert (hypr / "hyprland.lua").read_text(encoding="utf-8").count('require("protoarc_touchpad")') == 1
+    assert "hl.device" in (hypr / "protoarc_touchpad.lua").read_text(encoding="utf-8")
+    apply_hyprland(
+        TouchpadSettings(accel_speed=0.35),
+        runner=runner,
+        config_dir=hypr,
+        directory=tmp_path / "snippets",
+    )
+    assert (hypr / "hyprland.lua").read_text(encoding="utf-8").count('require("protoarc_touchpad")') == 1
+
+    calls.clear()
+
+    def failing(args: list[str]) -> tuple[int, str]:
+        calls.append(args)
+        if args[1] == "devices":
+            return 0, "{}"
+        if args[1] == "eval":
+            return 0, "ok"
+        if args[1] == "configerrors":
+            return 0, "config error: hl.device: no such field tap-to-click"
+        return 1, ""
+
+    failed = apply_hyprland(
+        TouchpadSettings(),
+        runner=failing,
+        config_dir=tmp_path / "hypr-bad",
+        directory=tmp_path / "snippets",
+    )
+    assert not failed.ok
+    assert "hl.device" in failed.detail
+
+    missing = apply_hyprland(
+        TouchpadSettings(),
+        runner=lambda _args: (127, "hyprctl is not installed"),
+        config_dir=tmp_path / "hypr-missing",
+        directory=tmp_path / "snippets",
+    )
+    assert not missing.ok
+    assert (tmp_path / "hypr-missing" / "protoarc_touchpad.lua").is_file()
+
+    session = SessionInfo("wayland", "Hyprland", ("HYPRLAND",), "", "wayland-1")
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    calls.clear()
+    import protoarc_touchpad.backends.snippets as snippets
+
+    original = snippets.run_hyprctl
+    snippets.run_hyprctl = runner
+    try:
+        applied = apply_settings(
+            TouchpadSettings(accel_speed=0.35),
+            session,
+            snippet_directory=tmp_path / "apply-snippets",
+        )
+    finally:
+        snippets.run_hyprctl = original
+    assert any(item.backend == "hyprland" and item.ok for item in applied)
+    assert any(item[1] == "eval" for item in calls)

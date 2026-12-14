@@ -57,7 +57,7 @@ Plasma stores this under `~/.config/kcminputrc` in two groups, because one X ser
 
 `1256` is `0x04E8`. KWin on Wayland also accepts the same values over D-Bus (`tapToClick`, `naturalScroll`, `clickMethodAreas`, …). Setting a click-method property to false makes KWin enable the *other* method, so the app only sets the chosen method to true.
 
-GNOME stores one set of touchpad keys for the whole session. Sway and Hyprland get a snippet under `~/.config/protoarc-touchpad/` because those compositors read libinput options from their own config. Other Wayland compositors get the same explanation: an unprivileged app cannot poke libinput the way X11 can.
+GNOME stores one set of touchpad keys for the whole session. Sway gets a snippet under `~/.config/protoarc-touchpad/` because it reads libinput options from its own config. Hyprland 0.51 and newer ignores a hyprlang `device` block; this app calls `hl.device` on the running compositor and writes `~/.config/hypr/protoarc_touchpad.lua`, required once from `hyprland.lua`. Other Wayland compositors get the same explanation: an unprivileged app cannot poke libinput the way X11 can.
 
 User choices also live in `~/.config/protoarc-touchpad/settings.json` so the helper can re-apply them. A Bluetooth reconnect resets libinput tapping to off unless something writes the properties again.
 
