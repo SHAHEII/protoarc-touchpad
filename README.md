@@ -24,7 +24,7 @@ BlueZ reports appearance `0x03c1` (keyboard). Ignore that. The kernel name is `P
 - PySide6 (Qt 6).
 - Kernel modules `uhid`, `hid-multitouch`, and `bluetooth`. `uhid` is often built in.
 - For the optional driver fix: `pkexec` (polkit). Pairing and X11 settings do not need root.
-- A desktop that uses libinput. KDE Plasma and GNOME are configured directly. Sway and Hyprland get a config snippet. Other Wayland compositors are told why the app cannot push settings itself.
+- A desktop that uses libinput. KDE Plasma and GNOME are configured directly. Sway gets a config snippet. Hyprland 0.51 and newer is configured with `hl.device`. Other Wayland compositors are told why the app cannot push settings itself.
 
 You do not need a vendor driver, `xinput`, or membership of the `input` group.
 
@@ -55,7 +55,7 @@ The `.deb` uses Debian's `python3-pyside6` rather than a bundled Qt. Ubuntu 24.0
 ```bash
 sudo apt install python3 python3-pyside6 bluez pkexec udev dpkg-dev
 packaging/debian/build-deb.sh
-sudo apt install ./dist/protoarc-touchpad_0.1.0_all.deb
+sudo apt install ./dist/protoarc-touchpad_0.1.1_all.deb
 ```
 
 The package also installs the udev rule, hwdb entry, `uhid` module load, a user service unit, the desktop file, and a polkit policy.
@@ -128,7 +128,8 @@ Details are in [docs/x11-wayland.md](docs/x11-wayland.md).
 - **X11:** libinput properties are set on the live device. Plasma also gets `kcminputrc`. Three-finger swipes need a compositor gesture path that this Xorg does not provide.
 - **Plasma Wayland:** KWin D-Bus (`org.kde.KWin.InputDevice`) plus `kcminputrc`. Three-finger swipes are KWin's.
 - **GNOME:** `gsettings` under `org.gnome.desktop.peripherals.touchpad` (session-wide, which is how GNOME stores touchpad settings).
-- **Sway / Hyprland:** a snippet in `~/.config/protoarc-touchpad/`.
+- **Sway:** a snippet in `~/.config/protoarc-touchpad/`.
+- **Hyprland:** `hyprctl eval` of `hl.device` for the running session, plus `require("protoarc_touchpad")` in `hyprland.lua` so natural scrolling and pointer speed survive a reload. The mouse is not changed.
 - **Other Wayland compositors:** the app saves your choices and says it cannot push libinput settings itself.
 
 ## Development

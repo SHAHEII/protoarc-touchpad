@@ -14,7 +14,7 @@
           python = pkgs.python3;
           app = python.pkgs.buildPythonApplication {
             pname = "protoarc-touchpad";
-            version = "0.1.0";
+            version = "0.1.1";
             src = ./.;
             pyproject = true;
             build-system = [ python.pkgs.setuptools ];

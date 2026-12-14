@@ -17,10 +17,15 @@ SUCCESS = 0
 
 
 class _XIDeviceInfo(ctypes.Structure):
+    """XI2 XIDeviceInfo. There is no leading `type` field, and deviceid is an int.
+
+    An XInput1-shaped struct makes `name` land on `use` (often 3). Decoding that
+    pointer is a SIGSEGV inside libc, which Python cannot catch.
+    """
+
     _fields_ = [
-        ("type", c_int),
-        ("deviceid", c_ulong),
-        ("name", c_char_p),
+        ("deviceid", c_int),
+        ("name", c_void_p),
         ("use", c_int),
         ("attachment", c_int),
         ("enabled", c_int),
@@ -43,12 +48,26 @@ class _XErrorEvent(ctypes.Structure):
 
 _ERROR = {"code": 0}
 _HANDLER_REF = None
+_ERROR_HANDLER = ctypes.CFUNCTYPE(c_int, c_void_p, ctypes.POINTER(_XErrorEvent))
+_MAX_DEVICES = 256
 
 
 def _error_handler(display, event):  # noqa: ANN001
     if event:
         _ERROR["code"] = int(event.contents.error_code)
     return 0
+
+
+def _decode_device_name(pointer: int | None) -> str:
+    """Read a C string only when the pointer cannot be a small integer field."""
+    if not pointer or pointer < 0x10000:
+        return ""
+    try:
+        raw = ctypes.string_at(pointer)
+    except (OSError, ValueError):
+        return ""
+    text = raw.split(b"\x00", 1)[0]
+    return text.decode("utf-8", "replace")
 
 
 def _libs():
@@ -61,8 +80,8 @@ def _libs():
     x11.XInternAtom.restype = c_ulong
     x11.XFlush.argtypes = [c_void_p]
     x11.XSync.argtypes = [c_void_p, c_int]
-    x11.XSetErrorHandler.argtypes = [c_void_p]
-    x11.XSetErrorHandler.restype = c_void_p
+    x11.XSetErrorHandler.argtypes = [_ERROR_HANDLER]
+    x11.XSetErrorHandler.restype = _ERROR_HANDLER
     x11.XQueryExtension.argtypes = [c_void_p, c_char_p, ctypes.POINTER(c_int), ctypes.POINTER(c_int), ctypes.POINTER(c_int)]
     x11.XQueryExtension.restype = c_int
     xi.XIQueryDevice.argtypes = [c_void_p, c_int, ctypes.POINTER(c_int)]
@@ -120,9 +139,28 @@ def xgesture_available() -> bool | None:
 
 def _install_error_handler(x11) -> None:
     global _HANDLER_REF
-    prototype = ctypes.CFUNCTYPE(c_int, c_void_p, ctypes.POINTER(_XErrorEvent))
-    _HANDLER_REF = prototype(_error_handler)
+    _HANDLER_REF = _ERROR_HANDLER(_error_handler)
     x11.XSetErrorHandler(_HANDLER_REF)
+
+
+def _query_names(display, x11, xi) -> list[tuple[int, str]]:
+    _install_error_handler(x11)
+    count = c_int(0)
+    info = xi.XIQueryDevice(display, XI_ALL_DEVICES, ctypes.byref(count))
+    if not info:
+        return []
+    total = count.value
+    if total < 0 or total > _MAX_DEVICES:
+        xi.XIFreeDeviceInfo(info)
+        raise RuntimeError(f"XIQueryDevice returned an implausible device count ({total})")
+    found: list[tuple[int, str]] = []
+    try:
+        for index in range(total):
+            entry = info[index]
+            found.append((int(entry.deviceid), _decode_device_name(entry.name)))
+    finally:
+        xi.XIFreeDeviceInfo(info)
+    return found
 
 
 def list_device_names() -> list[tuple[int, str]]:
@@ -131,19 +169,7 @@ def list_device_names() -> list[tuple[int, str]]:
     if not display:
         raise RuntimeError("Could not open the X display")
     try:
-        count = c_int()
-        info = xi.XIQueryDevice(display, XI_ALL_DEVICES, ctypes.byref(count))
-        if not info:
-            return []
-        found: list[tuple[int, str]] = []
-        try:
-            for index in range(count.value):
-                entry = info[index]
-                name = entry.name.decode("utf-8", "replace") if entry.name else ""
-                found.append((int(entry.deviceid), name))
-        finally:
-            xi.XIFreeDeviceInfo(info)
-        return found
+        return _query_names(display, x11, xi)
     finally:
         x11.XCloseDisplay(display)
 
@@ -166,19 +192,11 @@ def apply_x11(settings: TouchpadSettings) -> ApplyResult:
     if not display:
         return ApplyResult("x11", False, "Could not open the X display.")
     try:
-        _install_error_handler(x11)
-        count = c_int()
-        info = xi.XIQueryDevice(display, XI_ALL_DEVICES, ctypes.byref(count))
-        ids: list[int] = []
-        if info:
-            try:
-                for index in range(count.value):
-                    entry = info[index]
-                    name = entry.name.decode("utf-8", "replace") if entry.name else ""
-                    if name.casefold() == KERNEL_NAME.casefold() or "protoarc t1 plus" in name.casefold():
-                        ids.append(int(entry.deviceid))
-            finally:
-                xi.XIFreeDeviceInfo(info)
+        ids = [
+            device_id
+            for device_id, name in _query_names(display, x11, xi)
+            if name.casefold() == KERNEL_NAME.casefold() or "protoarc t1 plus" in name.casefold()
+        ]
         if not ids:
             return ApplyResult(
                 "x11",

@@ -28,8 +28,9 @@ mkdir -p \
 
 cp -a "$ROOT/src/protoarc_touchpad" "$SHARE/src/"
 # Drop caches that may have been created by local test runs.
-find "$SHARE" -type d -name '__pycache__' -exec rm -rf {} +
-find "$SHARE" -name '*.pyc' -delete
+# prune so find does not descend into a directory it is deleting (that exits non-zero under set -e).
+find "$SHARE" -type d -name '__pycache__' -prune -exec rm -rf {} + || true
+find "$SHARE" -name '*.pyc' -delete || true
 
 cat > "$PREFIX/bin/protoarc-touchpad" << EOF
 #!/usr/bin/python3
@@ -66,7 +67,7 @@ Section: utils
 Priority: optional
 Architecture: $ARCH
 Maintainer: ProtoArc Touchpad contributors <https://github.com/SHAHEII/protoarc-touchpad>
-Depends: python3 (>= 3.11), python3-pyside6, bluez, pkexec, udev
+Depends: python3 (>= 3.11), python3-pyside6, bluez, pkexec, udev, libxi6
 Recommends: libinput-tools
 Homepage: https://github.com/SHAHEII/protoarc-touchpad
 Description: Pair and configure the ProtoArc T1 Plus touchpad

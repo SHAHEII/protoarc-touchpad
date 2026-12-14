@@ -21,7 +21,7 @@ An ordinary client cannot set libinput device properties. The compositor owns li
 | KDE Plasma | Writes `kcminputrc` and sets `org.kde.KWin.InputDevice` properties (`tapToClick`, `scrollTwoFinger`, `clickMethodAreas`, `pointerAcceleration`, …). KWin applies them to the live device and stores them. |
 | GNOME | `gsettings set org.gnome.desktop.peripherals.touchpad …`. mutter/gsd applies the keys. They are global to touchpads, which is how GNOME stores them. |
 | Sway | Writes `~/.config/protoarc-touchpad/sway-input.conf`. You include it and reload Sway. Confirm the identifier with `swaymsg -t get_inputs`. |
-| Hyprland | Writes `hyprland-device.conf`. Confirm the name with `hyprctl devices`. |
+| Hyprland | Calls `hl.device` through `hyprctl` (natural scroll and pointer speed included) and `require`s the same Lua from `hyprland.lua`. A `device { }` block is ignored on Hyprland 0.51 and newer. |
 | Anything else | Saves your settings and writes a plain-text list. The page tells you the compositor has to apply them. |
 
 `DISPLAY` is often still set under Wayland for XWayland. Touchpads are not delivered to XWayland, so the app does not try the X11 backend when `XDG_SESSION_TYPE=wayland`.
